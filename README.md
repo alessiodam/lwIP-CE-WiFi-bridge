@@ -21,6 +21,35 @@ It also builds as lwIP-CE's `wifi_bridge` submodule
 
 ESP-IDF and lwIP-CE versions used by CI are pinned in `.github/ci-versions.env`.
 
+## Service mode
+
+Service mode makes the bridge open its own Wi-Fi network while it keeps
+bridging the calculator. Start it from the lwIP-CE app (**Wi-Fi**, then
+**Service mode**), which shows the network name, a fresh password and a QR
+code to join, or send `service on` over the serial console. It stays on until
+it is turned off or the bridge restarts.
+
+Once joined, open `http://192.168.4.1` for the bridge's status, live logs and
+firmware updates. The same features are plain HTTP endpoints:
+
+| Path | What |
+|---|---|
+| `/status` | Firmware version, Wi-Fi state and saved networks as JSON. Passwords are never included. |
+| `/logs` | Live log output. |
+| `/capture.pcap` | Live capture of every frame between the calculator and Wi-Fi. Control frames keep only their 18-byte header, because they carry Wi-Fi passwords and key material. |
+| `/update` | `POST` an app image (`lwip_wifi_bridge-esp32s3-<version>.bin`, not the merged one) to install it. |
+
+```sh
+curl -N http://192.168.4.1/capture.pcap | wireshark -k -i -
+curl --data-binary @lwip_wifi_bridge-esp32s3-2.2.0.bin http://192.168.4.1/update
+```
+
+A new image must run for 30 seconds before the bridge keeps it. If it resets
+before then, the bridge goes back to the previous image.
+
+Serial console commands: `service on`, `service off` and `service status`.
+They answer `@service on <ssid-hex> <password-hex> <ip>` or `@service off`.
+
 ## Versioning
 
 The project follows [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).

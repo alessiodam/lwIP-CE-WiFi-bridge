@@ -158,6 +158,7 @@ void bridge_send(const uint8_t *data, size_t length)
     if (s_cdc == NULL || length < FRAME_MIN || length > FRAME_MAX) {
         return;
     }
+    service_capture(data, length);
     frame = malloc(sizeof *frame + padded);
     if (frame == NULL) {
         return;
@@ -195,6 +196,7 @@ static esp_err_t wifi_rx(void *buffer, uint16_t length, void *eb)
 
 static void dispatch_frame(const uint8_t *data, size_t length)
 {
+    service_capture(data, length);
     if (((data[12] << 8) | data[13]) == CTL_ETHERTYPE) {
         control_request(data, length);
         return;
@@ -390,6 +392,11 @@ static void tx_task(void *arg)
 
         free(frame);
     }
+}
+
+bool bridge_attached(void)
+{
+    return s_cdc != NULL;
 }
 
 void bridge_set_wifi(bool up)

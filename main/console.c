@@ -51,6 +51,17 @@ static void print_hex(const char *text)
     }
 }
 
+static char *to_hex(char *out, const char *text)
+{
+    char *at = out;
+
+    while (*text) {
+        at += sprintf(at, "%02x", (unsigned char)*text++);
+    }
+    *at = 0;
+    return out;
+}
+
 static char *next_field(char **cursor)
 {
     char *field = *cursor;
@@ -179,6 +190,37 @@ static const char *cmd_forget(char *args)
     return profiles_forget((uint8_t)slot) ? NULL : "not-found";
 }
 
+static const char *cmd_service(char *args)
+{
+    const char *mode = next_field(&args);
+    service_info_t info;
+
+    if (mode != NULL && strcmp(mode, "on") == 0) {
+        if (service_start(&info) != ESP_OK) {
+            return "busy";
+        }
+    } else if (mode != NULL && strcmp(mode, "off") == 0) {
+        service_stop();
+        service_get(&info);
+    } else if (mode == NULL || strcmp(mode, "status") == 0) {
+        service_get(&info);
+    } else {
+        return "bad-request";
+    }
+    if (info.active) {
+        char ssid[LWIP_WIFI_SSID_MAX * 2 + 1];
+        char password[SERVICE_PASSWORD_LEN * 2 + 1];
+
+        printf("@service on %s %s %u.%u.%u.%u\n", to_hex(ssid, info.ssid), to_hex(password, info.password),
+               info.ip[0], info.ip[1], info.ip[2], info.ip[3]);
+        memset(password, 0, sizeof password);
+    } else {
+        printf("@service off\n");
+    }
+    memset(&info, 0, sizeof info);
+    return NULL;
+}
+
 static const struct {
     const char *name;
     const char *(*run)(char *args);
@@ -189,6 +231,7 @@ static const struct {
     {"wifi-list", cmd_list},
     {"wifi-add", cmd_add},
     {"wifi-forget", cmd_forget},
+    {"service", cmd_service},
 };
 
 static void run(char *line)

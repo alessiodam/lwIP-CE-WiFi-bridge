@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lwIP-CE bridge</title>
+<style>
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { max-width: 46rem; margin: 0 auto; padding: 1rem; line-height: 1.4; }
+h1 { font-size: 1.3rem; margin: 0 0 1rem; }
+h2 { font-size: 1rem; margin: 1.5rem 0 .5rem; }
+table { border-collapse: collapse; width: 100%; }
+td, th { text-align: left; padding: .25rem .5rem .25rem 0; vertical-align: top; }
+th { font-weight: 600; width: 9rem; }
+code, pre { font-family: ui-monospace, monospace; font-size: .85rem; }
+pre { background: color-mix(in srgb, currentColor 8%, transparent); padding: .5rem; height: 18rem; overflow: auto; white-space: pre-wrap; margin: 0; }
+button { font: inherit; padding: .3rem .8rem; }
+.muted { opacity: .7; }
+</style>
+</head>
+<body>
+<h1>lwIP-CE Wi-Fi bridge</h1>
+<table>
+<tr><th>Firmware</th><td id="version">...</td></tr>
+<tr><th>Calculator</th><td id="calculator">...</td></tr>
+<tr><th>Wi-Fi</th><td id="wifi">...</td></tr>
+<tr><th>Uptime</th><td id="uptime">...</td></tr>
+<tr><th>Free heap</th><td id="heap">...</td></tr>
+<tr><th>Capture drops</th><td id="dropped">...</td></tr>
+</table>
+
+<h2>Saved networks</h2>
+<table id="profiles"></table>
+
+<h2>Packet capture</h2>
+<p>Stream every frame between the calculator and Wi-Fi into Wireshark. Control frames keep only their header.</p>
+<pre style="height:auto">curl -N http://<span class="host"></span>/capture.pcap | wireshark -k -i -</pre>
+<p><a href="/capture.pcap" download="bridge.pcap">Download capture</a> <span class="muted">(stops when you cancel the download)</span></p>
+
+<h2>Logs</h2>
+<p><button id="logs-toggle">Start</button> <button id="logs-clear">Clear</button></p>
+<pre id="logs"></pre>
+
+<h2>Firmware update</h2>
+<p>Upload <code>lwip_wifi_bridge-esp32s3-&lt;version&gt;.bin</code> from a release, not the merged image.</p>
+<p><input type="file" id="image" accept=".bin"> <button id="upload">Install</button></p>
+<p id="update-state" class="muted"></p>
+
+<script>
+const $ = id => document.getElementById(id);
+const security = ["Open", "WEP", "WPA", "WPA2", "WPA3", "WPA2/WPA3", "Enterprise"];
+const reasons = ["", "network not found", "wrong password", "signal lost", "turned away", "connection failed"];
+for (const el of document.querySelectorAll(".host")) el.textContent = location.host;
+
+function cell(row, text) {
+  const td = row.insertCell();
+  td.textContent = text;
+}
+
+async function refresh() {
+  try {
+    const s = await (await fetch("/status")).json();
+    $("version").textContent = s.version;
+    $("calculator").textContent = s.calculator ? "attached" : "not attached";
+    const w = s.wifi;
+    $("wifi").textContent = w.state === "connected"
+      ? `connected to ${w.ssid}, ${w.rssi} dBm, channel ${w.channel}`
+      : w.state + (reasons[w.reason] ? `, last failure: ${reasons[w.reason]}` : "");
+    $("uptime").textContent = `${Math.floor(s.uptime / 3600)} h ${Math.floor(s.uptime / 60) % 60} min ${s.uptime % 60} s`;
+    $("heap").textContent = `${Math.round(s.heap / 1024)} KiB`;
+    $("dropped").textContent = s.dropped;
+    const table = $("profiles");
+    table.replaceChildren();
+    if (!s.profiles.length) cell(table.insertRow(), "Nothing saved");
+    for (const p of s.profiles) {
+      const row = table.insertRow();
+      cell(row, p.ssid);
+      cell(row, security[p.security] || "?");
+      cell(row, [p.flags & 1 ? "" : "skipped", p.flags & 2 ? "hidden" : "", p.flags & 4 ? "active" : ""].filter(Boolean).join(", "));
+    }
+  } catch (e) {
+    $("wifi").textContent = "bridge not answering";
+  }
+}
+refresh();
+setInterval(refresh, 3000);
+
+let logs = null;
+$("logs-toggle").onclick = async () => {
+  if (logs) {
+    logs.abort();
+    return;
+  }
+  logs = new AbortController();
+  $("logs-toggle").textContent = "Stop";
+  const out = $("logs");
+  try {
+    const response = await fetch("/logs", { signal: logs.signal });
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const follow = out.scrollTop + out.clientHeight >= out.scrollHeight - 4;
+      out.textContent += value.replace(/\x1b\[[0-9;]*m/g, "");
+      if (out.textContent.length > 200000) out.textContent = out.textContent.slice(-150000);
+      if (follow) out.scrollTop = out.scrollHeight;
+    }
+  } catch (e) {
+  }
+  logs = null;
+  $("logs-toggle").textContent = "Start";
+};
+$("logs-clear").onclick = () => { $("logs").textContent = ""; };
+
+$("upload").onclick = () => {
+  const file = $("image").files[0];
+  const state = $("update-state");
+  if (!file) {
+    state.textContent = "Choose a .bin file first.";
+    return;
+  }
+  const xhr = new XMLHttpRequest();
+  xhr.open("POST", "/update");
+  xhr.upload.onprogress = e => { state.textContent = `Uploading ${Math.round(100 * e.loaded / e.total)}%`; };
+  xhr.onload = () => {
+    state.textContent = xhr.status === 200 ? "Installed. The bridge is restarting; reconnect in a few seconds." : `Failed: ${xhr.responseText}`;
+  };
+  xhr.onerror = () => { state.textContent = "Upload failed: connection lost."; };
+  $("upload").disabled = true;
+  xhr.onloadend = () => { $("upload").disabled = false; };
+  xhr.send(file);
+};
+</script>
+</body>
+</html>

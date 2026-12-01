@@ -6,6 +6,23 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-01
+
+### Added
+
+- Service mode: the bridge opens its own WPA2 network, `lwip-bridge-XXXX`
+  with a new random password each time, while it keeps bridging the
+  calculator. Its web page shows status, live logs and a packet capture, and
+  installs firmware updates. The lwIP-CE app starts it with the new
+  `CTL_OP_SERVICE` control request, and the serial console with `service on`.
+- Firmware updates over Wi-Fi, with rollback to the previous image when a new
+  one resets within 30 seconds of its first start.
+
+### Changed
+
+- The flash now holds two app slots for updates. Moving to this version needs
+  one USB flash of the merged image; saved Wi-Fi networks are kept.
+
 ## [2.1.0] - 2026-12-01
 
 ### Removed
@@ -41,7 +58,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   [lwIP-CE](https://github.com/cagscalclabs/lwip-ce).
 - Bridge board hardware: KiCad project, fabrication files and enclosure.
 
-[Unreleased]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v1.0.1...v1.1.0

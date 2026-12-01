@@ -183,6 +183,33 @@ static uint8_t op_save(const uint8_t *in, const uint8_t *end, uint8_t *out, size
     return CTL_ST_OK;
 }
 
+static uint8_t op_service(const uint8_t *in, const uint8_t *end, uint8_t *out, size_t room, size_t *used)
+{
+    service_info_t info;
+
+    if (in >= end || in[0] > CTL_SERVICE_QUERY) {
+        return CTL_ST_BAD_REQUEST;
+    }
+    if (in[0] == CTL_SERVICE_ON) {
+        if (service_start(&info) != ESP_OK) {
+            return CTL_ST_BUSY;
+        }
+    } else {
+        if (in[0] == CTL_SERVICE_OFF) {
+            service_stop();
+        }
+        service_get(&info);
+    }
+    out[0] = info.active;
+    *used = 1;
+    *used += put_string(out + *used, room - *used, info.ssid);
+    *used += put_string(out + *used, room - *used, info.password);
+    memcpy(out + *used, info.ip, sizeof info.ip);
+    *used += sizeof info.ip;
+    memset(&info, 0, sizeof info);
+    return CTL_ST_OK;
+}
+
 static void handle(const request_t *request)
 {
     const uint8_t *frame = request->data;
@@ -232,6 +259,9 @@ static void handle(const request_t *request)
         break;
     case CTL_OP_DISCONNECT:
         wifi_disconnect();
+        break;
+    case CTL_OP_SERVICE:
+        status = op_service(in, end, out, room, &used);
         break;
     case CTL_OP_EVENT:
         used = op_status(out, room);

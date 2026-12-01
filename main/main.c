@@ -2,6 +2,9 @@
 
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "nvs_flash.h"
 
 void app_main(void)
@@ -16,9 +19,13 @@ void app_main(void)
 
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
+    ESP_ERROR_CHECK(service_init());
     ESP_ERROR_CHECK(control_init());
     ESP_ERROR_CHECK(crypto_init());
     ESP_ERROR_CHECK(bridge_init());
     ESP_ERROR_CHECK(wifi_init());
     ESP_ERROR_CHECK(console_init());
+
+    vTaskDelay(pdMS_TO_TICKS(30000));
+    esp_ota_mark_app_valid_cancel_rollback();
 }
