@@ -6,6 +6,12 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-01
+
+### Removed
+
+- ESP32-P4 support. The firmware now targets only the ESP32-S3 bridge board.
+
 ## [2.0.0] - 2026-11-24
 
 ### Changed
@@ -35,7 +41,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   [lwIP-CE](https://github.com/cagscalclabs/lwip-ce).
 - Bridge board hardware: KiCad project, fabrication files and enclosure.
 
-[Unreleased]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v1.0.0...v1.0.1

@@ -47,6 +47,6 @@ dependencies:
 direct_dependencies:
 - espressif/usb
 - espressif/usb_host_cdc_acm
-manifest_hash: 7738ad4f4316c9eef69ef51d7d66d0f0033efdc1b417cbcac4737458f38a5b3c
+manifest_hash: 79deb56798e13bad7dfc644c5defd3eab71892517081937e82c1fe002e39ff82
 target: esp32s3
 version: 3.0.0

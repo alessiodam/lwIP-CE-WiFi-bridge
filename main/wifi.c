@@ -176,11 +176,8 @@ static uint8_t pick_profile(void)
 }
 
 /* PEAP or TTLS, whichever the network offers, with the username as both the
- * outer identity and the inner MSCHAPv2 name. */
-/* Each call is an RPC on boards whose Wi-Fi runs on a co-processor (P4), and
- * firmware there may not implement them: each then times out after seconds.
- * So nothing is called for ordinary networks unless Enterprise was on, and
- * the first failure stops the rest. */
+ * outer identity and the inner MSCHAPv2 name. Ordinary networks skip the
+ * Enterprise calls unless Enterprise was on before. */
 static void set_enterprise(const char *username, const char *password, bool check_server)
 {
     static bool enabled;
@@ -202,7 +199,7 @@ static void set_enterprise(const char *username, const char *password, bool chec
         esp_eap_client_set_password((const unsigned char *)password, (int)strlen(password)) != ESP_OK ||
         esp_eap_client_use_default_cert_bundle(check_server) != ESP_OK ||
         esp_wifi_sta_enterprise_enable() != ESP_OK) {
-        ESP_LOGW(TAG, "Enterprise sign-in is not available on this board");
+        ESP_LOGW(TAG, "cannot set up Enterprise sign-in");
     }
 }
 

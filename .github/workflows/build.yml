@@ -39,7 +39,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: wifi_bridge/.idf-component-cache
-          key: idf-components-${{ matrix.target }}-${{ steps.ci.outputs.IDF_VERSION }}-${{ hashFiles('wifi_bridge/main/idf_component.yml', format('wifi_bridge/dependencies.lock.{0}', matrix.target)) }}
+          key: idf-components-${{ matrix.target }}-${{ steps.ci.outputs.IDF_VERSION }}-${{ hashFiles('wifi_bridge/main/idf_component.yml', 'wifi_bridge/dependencies.lock') }}
           restore-keys: idf-components-${{ matrix.target }}-${{ steps.ci.outputs.IDF_VERSION }}-
 
       - name: Build the firmware

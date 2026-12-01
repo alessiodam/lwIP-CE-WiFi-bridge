@@ -11,8 +11,7 @@ config BRIDGE_LOG_TRAFFIC
 config BRIDGE_LED_GPIO
     int "Status LED GPIO (-1 for none)"
     range -1 48
-    default 2 if IDF_TARGET_ESP32S3
-    default -1
+    default 2
     help
         Active-high status LED: lit while the bridge is joined to Wi-Fi,
         blinking while it boots, joins, or waits for a network.
