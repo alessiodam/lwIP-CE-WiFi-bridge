@@ -322,11 +322,15 @@ void control_request(const uint8_t *frame, size_t length)
 {
     static request_t request;
 
-    if (length < CTL_HEADER || length > CTL_MAX || frame[14] != CTL_VERSION || frame[15] == CTL_OP_EVENT) {
+    if (length < CTL_HEADER || length > LWIP_WIFI_CONTROL_FRAME_MAX ||
+        frame[14] != CTL_VERSION || frame[15] == CTL_OP_EVENT) {
         return;
     }
     /* Crypto has its own task, so a long scan never stalls a TLS handshake. */
     if (crypto_request(frame, length)) {
+        return;
+    }
+    if (length > CTL_MAX) {
         return;
     }
     request.length = (uint16_t)length;

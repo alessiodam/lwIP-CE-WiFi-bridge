@@ -309,7 +309,13 @@ bool crypto_request(const uint8_t *frame, size_t length)
 {
     request_t *request;
 
-    if (frame[15] < CTL_OP_INFO || frame[15] > CTL_OP_SHA) {
+    /* The shared lwIP-CE protocol assigns 19-20 and 22-23 to ML-KEM-768 and
+     * ML-KEM-512, and 21 to ML-DSA-44. This firmware revision has no provider for them, so
+     * handle() replies CTL_ST_BAD_REQUEST and the calculator falls back. */
+    if (length < CTL_HEADER || length > LWIP_WIFI_CONTROL_FRAME_MAX ||
+        ((frame[15] < CTL_OP_INFO || frame[15] > CTL_OP_SHA) &&
+         frame[15] != 19 && frame[15] != 20 && frame[15] != 21 &&
+         frame[15] != 22 && frame[15] != 23)) {
         return false;
     }
     request = malloc(sizeof *request + length);

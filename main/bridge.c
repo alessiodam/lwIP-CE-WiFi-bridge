@@ -17,7 +17,8 @@
 #define CALC_VID 0x16C0
 #define CALC_PID 0x05E1
 #define FRAME_MIN 14
-#define FRAME_MAX 1514
+#define ETHERNET_FRAME_MAX 1514
+#define FRAME_MAX LWIP_WIFI_CONTROL_FRAME_MAX
 #define USB_MPS 64
 #define USB_BUFFER 2048
 #define TX_QUEUE_LEN 32
@@ -199,6 +200,10 @@ static void dispatch_frame(const uint8_t *data, size_t length)
     service_capture(data, length);
     if (((data[12] << 8) | data[13]) == CTL_ETHERTYPE) {
         control_request(data, length);
+        return;
+    }
+
+    if (length > ETHERNET_FRAME_MAX) {
         return;
     }
 

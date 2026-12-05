@@ -8,6 +8,12 @@
 #include "esp_wifi_types.h"
 #include "wifi_proto.h"
 
+/* Large, bounded control frames carry ML-DSA verification requests. Keep this
+ * fallback for standalone firmware builds paired with an older lwIP-CE tree. */
+#ifndef LWIP_WIFI_CONTROL_FRAME_MAX
+#define LWIP_WIFI_CONTROL_FRAME_MAX 8192
+#endif
+
 #define WIFI_SCAN_MAX 20
 
 typedef struct {
