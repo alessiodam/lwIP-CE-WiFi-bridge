@@ -33,7 +33,7 @@ typedef struct {
 } frame_t;
 
 /* Reassembly state for RX from the calculator (length-prefixed framing). */
-static uint8_t s_rx_buf[FRAME_MAX];
+static uint8_t s_rx_buf[LWIP_WIFI_CONTROL_FRAME_MAX];
 static uint16_t s_rx_pos;  /* bytes accumulated so far */
 static uint16_t s_rx_len;  /* declared frame length (0 = waiting for 2-byte header) */
 
@@ -201,6 +201,9 @@ static void dispatch_frame(const uint8_t *data, size_t length)
         control_request(data, length);
         return;
     }
+    if (length > FRAME_MAX) {
+        return;
+    }
 
     log_ping(data, length);
     log_dhcp("from calculator", data, length);
@@ -238,7 +241,7 @@ static bool cdc_data(const uint8_t *data, size_t length, void *arg)
                 break;
             s_rx_len = (uint16_t)((s_rx_buf[0] << 8) | s_rx_buf[1]);
             s_rx_pos = 0;
-            if (s_rx_len < FRAME_MIN || s_rx_len > FRAME_MAX) {
+            if (s_rx_len < FRAME_MIN || s_rx_len > LWIP_WIFI_CONTROL_FRAME_MAX) {
                 ESP_LOGW(TAG, "bad frame length %u from calculator, dropping", s_rx_len);
                 s_rx_len = 0;
                 return true;

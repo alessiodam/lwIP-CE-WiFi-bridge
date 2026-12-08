@@ -10,6 +10,7 @@
 #include "esp_log.h"
 #include "esp_random.h"
 #include "psa/crypto.h"
+#include "pq.h"
 
 #define TAG "crypto"
 #define CRYPTO_QUEUE_LEN 8
@@ -226,6 +227,24 @@ static uint8_t rsa_verify(const uint8_t *in, size_t in_len)
     return err == PSA_ERROR_INVALID_SIGNATURE ? CTL_ST_REJECTED : CTL_ST_BAD_REQUEST;
 }
 
+static uint8_t mldsa44_verify(const uint8_t *in, size_t in_len)
+{
+    size_t fixed = CTL_MLDSA44_PK_LEN + CTL_MLDSA44_SIG_LEN + 2;
+    size_t message_len;
+
+    if (in_len < fixed) {
+        return CTL_ST_BAD_REQUEST;
+    }
+    message_len = in[fixed - 2] | (size_t)in[fixed - 1] << 8;
+    if (message_len > CTL_MLDSA44_MAX_MESSAGE || in_len != fixed + message_len) {
+        return CTL_ST_BAD_REQUEST;
+    }
+    if (!pq_mldsa44_verify(in, in + CTL_MLDSA44_PK_LEN, in + fixed, message_len)) {
+        return CTL_ST_REJECTED;
+    }
+    return CTL_ST_OK;
+}
+
 static void handle(const uint8_t *frame, size_t length)
 {
     const uint8_t *in = frame + CTL_HEADER;
@@ -240,7 +259,7 @@ static void handle(const uint8_t *frame, size_t length)
         size_t length = strnlen(version, LWIP_WIFI_VERSION_MAX);
 
         out[0] = CTL_CAP_X25519 | CTL_CAP_RSA | CTL_CAP_RANDOM | CTL_CAP_P256 | CTL_CAP_P384 |
-                 CTL_CAP_SHA512;
+                 CTL_CAP_SHA512 | CTL_CAP_MLKEM | CTL_CAP_MLDSA44;
         out[1] = (uint8_t)length;
         memcpy(out + 2, version, length);
         used = 2 + length;
@@ -283,6 +302,20 @@ static void handle(const uint8_t *frame, size_t length)
             status = CTL_ST_OK;
         }
         break;
+    case CTL_OP_MLKEM512_DECAPS:
+    case CTL_OP_MLKEM768_DECAPS: {
+        bool small = frame[15] == CTL_OP_MLKEM512_DECAPS;
+
+        if (in_len == CTL_MLKEM_SEED_LEN + (small ? CTL_MLKEM512_CT_LEN : CTL_MLKEM768_CT_LEN) &&
+            pq_mlkem_decaps(small ? 512 : 768, in, in + CTL_MLKEM_SEED_LEN, out)) {
+            used = 32;
+            status = CTL_ST_OK;
+        }
+        break;
+    }
+    case CTL_OP_MLDSA44_VERIFY:
+        status = mldsa44_verify(in, in_len);
+        break;
     default:
         break;
     }
@@ -309,7 +342,7 @@ bool crypto_request(const uint8_t *frame, size_t length)
 {
     request_t *request;
 
-    if (frame[15] < CTL_OP_INFO || frame[15] > CTL_OP_SHA) {
+    if (frame[15] < CTL_OP_INFO || frame[15] > CTL_OP_MLKEM512_DECAPS || frame[15] == CTL_OP_SERVICE) {
         return false;
     }
     request = malloc(sizeof *request + length);
@@ -334,7 +367,7 @@ esp_err_t crypto_init(void)
     if (s_queue == NULL) {
         return ESP_ERR_NO_MEM;
     }
-    xTaskCreatePinnedToCore(crypto_task, "crypto", 6144, NULL, 7, NULL, 1);
+    xTaskCreatePinnedToCore(crypto_task, "crypto", 8192, NULL, 7, NULL, 1);
     ESP_LOGI(TAG, "ready");
     return ESP_OK;
 }

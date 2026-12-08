@@ -6,6 +6,20 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-08
+
+### Added
+
+- Post-quantum crypto offload: ML-KEM-512 and ML-KEM-768 decapsulation and
+  ML-DSA-44 signature verification, using mlkem-native and mldsa-native
+  v2.1.0. The bridge now advertises `CTL_CAP_MLKEM` and `CTL_CAP_MLDSA44`.
+
+### Changed
+
+- Control frames from the calculator may be up to 8 KiB, so an ML-DSA-44
+  verification request fits in one frame. Other frames stay within the
+  Ethernet MTU in both directions.
+
 ## [2.2.0] - 2026-12-01
 
 ### Added
@@ -58,7 +72,8 @@ project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   [lwIP-CE](https://github.com/cagscalclabs/lwip-ce).
 - Bridge board hardware: KiCad project, fabrication files and enclosure.
 
-[Unreleased]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/alessiodam/lwIP-CE-WiFi-bridge/compare/v1.1.0...v2.0.0
